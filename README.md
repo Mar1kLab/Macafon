@@ -91,6 +91,10 @@ a hotkey, the tray, the overlay or `macafon ctl display`.
 
 ![Displays screen](docs/images/displays.png)
 
+**OLED screen saver.** Turns idle monitors black against burn-in: choose the monitors, let each one
+idle on its own, and videos, calls and games keep theirs on. Turn it on or start it at once from the
+overlay, the tray, a hotkey or `macafon ctl screensaver`.
+
 **Always at hand.** Global hotkeys (push-to-talk, mute, volume, sounds; left and right Ctrl/Alt are
 told apart) work with the window closed and show a small on-screen popup. The tray icon opens a quick
 panel; `LCtrl+LAlt+Z` opens the **quick controls overlay** with volumes, switches, SoundDeck and
@@ -171,6 +175,7 @@ macafon ctl sounddeck stop
 macafon ctl dictation toggle            # on, off, toggle
 macafon ctl display                     # display profiles
 macafon ctl display apply <id>          # also next, revert, all-on, save "Work"
+macafon ctl screensaver toggle          # OLED screen saver; also on, off, start, stop
 macafon ctl doctor
 ```
 

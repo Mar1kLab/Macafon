@@ -478,8 +478,8 @@ library folder -> decoder (48 kHz stereo, loudness/peak cache) -> SoundDeckContr
 | SND-002 | Playing a sound replaces the current one (short fade, no clicks). It is mixed after the microphone chain into the cable, so mute/bypass of the voice do not affect it, and into a monitor stream on the default or a chosen output. Each target has an on/off switch and a 0-200 % volume; each sound has its own 0-200 % volume. At 100 %, sounds are loudness-normalized: microphone follows typical processed voice (-18 dBFS RMS fallback), headphones use -24 dBFS RMS. Normalization respects -1 dBFS sample-peak headroom; a linked limiter protects voice + sound after trims. The Windows monitor has its own movable **SoundDeck** app entry controlled by channel/app faders and mute, independently of the cable stream (owner request, 2026-10-18) | P0 |
 | SND-003 | Transport: play/stop per sound, pause/resume, stop, repeat, seek on a progress ruler, play a random sound (of the visible list or a category); progress about 10 Hz | P0 |
 | SND-004 | Every sound can have primary and secondary global hotkeys (`sounddeck_play.<id>`, HK-009 rules); global actions stop, pause/resume and random. Owner request, 2026-10-18: automatic decoding ahead is bounded to the first four distinct hotkeyed sound IDs in sorted order, at most 8 MiB decoded each, one decode at a time and one attempt per file revision; other sounds decode on demand. Eviction does not trigger repeated idle preloads. Renaming or moving a sound keeps its settings and hotkeys | P0 |
-| SND-005 | Library view: distinct rows, search, sort — newest first by default (file creation time), remembered when changed; oldest, name, plays, length, category — favorites, play counts, decode errors shown per sound; keyboard: arrows, Enter/Space play, F2 edit, Delete | P1 |
-| SND-006 | The hotkey overlay (HK-007) has a SoundDeck bar with stop and a button that expands the sounds; every opening starts collapsed (owner request, 2026-10-18). Expanded: search (Enter plays the first match), a category filter and pads; the category, search and scroll position are remembered. Settings → Hotkey popup turns the SoundDeck bar on or off (on by default) | P1 |
+| SND-005 | Library view: distinct rows, search, sort — newest first by default (file creation time), remembered when changed; oldest, name, plays, last played, length, category, shortcut, each with a direction button; a sound the key says nothing about (never played, no category) stays last — favorites, play counts, decode errors shown per sound; keyboard: arrows, Enter/Space play, F2 edit, Delete | P1 |
+| SND-006 | The hotkey overlay (HK-007) has a SoundDeck bar with stop and a button that expands the sounds; every opening starts collapsed (owner request, 2026-10-18). Expanded: search (Enter plays the first match), a category filter and pads, a sort key with its direction, **Favorites first** (on by default), and a random sound from the shown list; the category, search, order and scroll position are remembered. Settings → Hotkey popup turns the SoundDeck bar on or off (on by default) | P1 |
 | SND-007 | "Mute my voice while playing": while a sound plays into the microphone the voice fades out. The loudness reference observes processed voice before this duck, retaining its last value during silence/mute (owner request, 2026-10-18) | P1 |
 | SND-008 | RT rules (AGENTS section 4.1): taps are allocation- and lock-free; decoded sounds are only freed on the control loop. Loudness/peak measurement and normalization coefficients are computed once at decode time; reference tracking, smoothed gains and zero-lookahead limiting allocate nothing (owner request, 2026-10-18) | P0 |
 | SND-009 | User-initiated URL downloads into the SoundDeck library from YouTube, SoundCloud and other sites supported by the user's external open-source yt-dlp (owner request and network authorization, 2026-11-01). yt-dlp is not bundled in the installer: discover it at `sounddeck.downloader_path`, as Macafon's own copy installed from Settings → Updates (UPD-005, Windows) or on PATH; detect its version on a worker at startup and on explicit re-check. ffmpeg (Macafon's copy or PATH, UPD-006) is optional: with it extract to MP3; without it select only supported audio formats and explain when ffmpeg is needed. Accept only HTTP/HTTPS URLs, one sound per job, at most 200 MB and 10 minutes, at most three concurrent jobs. Show queued/downloading/converting/done/failed/cancelled jobs, progress and short errors; allow cancellation and dismissal of finished entries. Cancel kills yt-dlp and child ffmpeg, removes partial files, and also happens at daemon shutdown or library-folder switch. Downloads stage in `.macafon-uploads` on the library volume and finalize into the chosen category or root with a Windows-safe media-title name and collision-safe naming, then publish the library update. No network access except the user-initiated yt-dlp run; tools are installed and updated only from an explicit user action in Settings → Updates (§8.6), never automatically | P1 |
@@ -827,6 +827,24 @@ same way as dictation models (§8.4.6).
 | UPD-006 | Tool resolution: yt-dlp — custom path (`sounddeck.downloader_path`) → Macafon copy → PATH; ffmpeg — Macafon copy → PATH, passed to yt-dlp with `--ffmpeg-location`. Installing, updating or removing a Macafon copy re-detects tools at once (SND-009) without restarting the daemon | P1 |
 | UPD-007 | Safety: HTTPS only (rustls), redirects only to GitHub hosts, size caps (installer 200 MB, yt-dlp 50 MB, ffmpeg archive 300 MB), a free-space check, mandatory checksums — a missing or mismatched checksum deletes the file and shows an error. Network and file work run on worker threads, never on the control loop or the RT path; every download can be cancelled and is cancelled at daemon shutdown. Errors are short; logs carry no URLs with query strings | P0 |
 | UPD-008 | When an automatic check finds a newer Macafon, the Updates entry of the Settings section list shows a marker; nothing is installed automatically | P2 |
+
+### 8.7 OLED screen saver
+
+Owner request, 2026-12-22. Turns idle monitors black, so a still picture does not burn in on an
+OLED panel. Windows only (`Capabilities::screensaver`); the behavior follows OLED Aegis, no code of
+it is used. Settings live in `[displays.screensaver]`.
+
+| ID | Requirement | Priority |
+|---|---|---|
+| OSS-001 | Off by default. When on, a monitor without input for the idle time (300 s by default, 5–3600 s) is covered by a black topmost window without a cursor, which never takes the focus. The monitor is not put to sleep: windows stay where they are | P1 |
+| OSS-002 | Per monitor: the user selects one or several; every monitor is selected by default, also one connected later. An excluded monitor is remembered by its identity (ADR-0006) | P1 |
+| OSS-003 | Input is mouse, keyboard, touch, pen and gamepads (with a dead zone). Devices that send consumer-control reports constantly (some USB DACs reset the system idle time) do not count. **Each monitor on its own** (off by default): input counts only for the monitor under the cursor or the active window, and wakes only that one | P1 |
+| OSS-004 | **Wait for media** (on by default): something keeps the display on (`ES_DISPLAY_REQUIRED`) and is audible. **Only on the monitor with the media** (on by default): the windows of the audible app decide which monitors; off, any media holds back all of them. **Count media without sound** (off by default): silent media counts too | P1 |
+| OSS-005 | After sleep, an unlock or a long pause of the timer the idle time starts again, so the screen saver keeps working and does not cover a monitor at the moment of waking up | P1 |
+| OSS-006 | **Start now** covers the selected monitors at once, also while the screen saver is off; only input ends it. It is on the Displays screen, in the overlay, the tray menu, a hotkey (`screensaver_start`) and the CLI `macafon ctl screensaver start` | P1 |
+| OSS-007 | Quick on/off: the overlay part **OLED screen saver** (§9.9.2, on by default) with a **Start now** side button, the tray menu, a hotkey (`screensaver_toggle`) and `macafon ctl screensaver on\|off\|toggle` | P1 |
+| OSS-008 | Fine tuning: check interval (1000 ms, 250–10000 ms; 100 ms while a monitor is black), pixel shift margin (0 px, 0–64 px; 4–8 px for QD-OLED), and a troubleshooting log in `%LOCALAPPDATA%\Macafon\oled-screensaver.log`, written only while it is on. Start with Windows is the app's own autostart (§8.2) | P2 |
+| OSS-009 | While it is off nothing runs: no thread, timer or input registration. No hooks, no administrator rights; quitting Macafon removes every black window | P0 |
 
 ## 9. UX and screens
 
@@ -1199,6 +1217,10 @@ A sidebar item **Displays** (Lucide `MonitorSmartphone`) where `Capabilities::di
   revert.
 - Keyboard and ARIA (§9.8): cards are a list; Apply, Keep and Revert are buttons; the countdown is
   `aria-live`.
+
+- **OLED screen saver (§8.7):** below the current layout: **Start now**, the switch, monitor tiles with
+  their state (protected, media is playing, black now, left alone) and the settings. The header button
+  shows whether it is on and scrolls there.
 
 ### 9.11 Visual polish
 

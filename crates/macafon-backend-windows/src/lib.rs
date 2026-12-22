@@ -23,6 +23,7 @@ pub mod output;
 mod player;
 pub mod policy;
 pub mod probe;
+pub mod screensaver;
 pub mod sessions;
 pub mod wasapi;
 

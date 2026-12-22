@@ -83,6 +83,10 @@ pub struct SoundInfo {
     pub favorite: bool,
     /// Times played, for sorting like SoundDeck's play count.
     pub play_count: u32,
+    /// The last start, Unix ms; `null` before the first one since Macafon records it.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
+    pub last_played_unix_ms: Option<u64>,
     /// When the file came into the library (its creation time), Unix ms; newest first is the
     /// default order.
     #[cfg_attr(feature = "ts", ts(type = "number"))]

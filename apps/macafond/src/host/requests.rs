@@ -234,6 +234,11 @@ impl DaemonHost {
             | Request::DisplaysConfirm { .. }
             | Request::DisplaysRevert
             | Request::DisplaysAllOn) => return self.respond_displays(request),
+            request @ (Request::ScreensaverGet
+            | Request::ScreensaverSet { .. }
+            | Request::ScreensaverSetMonitor { .. }
+            | Request::ScreensaverStart
+            | Request::ScreensaverStop) => return self.respond_screensaver(request),
             Request::AppsIcon { icon } => return Ok(serde_json::json!(self.icons.data_url(&icon))),
             Request::DoctorRun => return reply(self.doctor()),
             Request::DoctorFix { check } => {

@@ -10,7 +10,7 @@ mod storage;
 pub(crate) use storage::write_atomically;
 pub use storage::{Error, Loaded, Recovered, Store, config_dir, state_dir};
 
-pub use displays::DisplaysConfig;
+pub use displays::{DisplaysConfig, ScreensaverConfig};
 pub use mixer::{AppRule, AppsConfig, ChannelConfig, MixerConfig};
 pub use sounddeck::{SoundConfig, SoundDeckConfig};
 

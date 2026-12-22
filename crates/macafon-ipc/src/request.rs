@@ -349,6 +349,19 @@ pub enum Request {
     /// DISP-005: every connected monitor on, extended, at its preferred mode.
     #[serde(rename = "displays.all_on")]
     DisplaysAllOn,
+    /// OLED screen saver (§8.7), where `Capabilities::screensaver` is set.
+    #[serde(rename = "screensaver.get")]
+    ScreensaverGet,
+    #[serde(rename = "screensaver.set")]
+    ScreensaverSet { patch: crate::ScreensaverPatch },
+    /// Cover this monitor or leave it alone; `path` is `DisplayIdentity::path`.
+    #[serde(rename = "screensaver.set_monitor")]
+    ScreensaverSetMonitor { path: String, selected: bool },
+    /// Turn the selected monitors black now, until there is input.
+    #[serde(rename = "screensaver.start")]
+    ScreensaverStart,
+    #[serde(rename = "screensaver.stop")]
+    ScreensaverStop,
     #[serde(rename = "sounddeck.upload")]
     SoundDeckUpload {
         upload_id: String,

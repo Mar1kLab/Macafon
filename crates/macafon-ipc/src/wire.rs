@@ -118,6 +118,9 @@ pub enum Event {
     /// Monitors, profiles or the pending confirmation changed (§8.5).
     #[serde(rename = "displays.changed")]
     DisplaysChanged(crate::DisplaysState),
+    /// The screen saver's settings, monitors, or what it covers now changed (§8.7).
+    #[serde(rename = "screensaver.changed")]
+    ScreensaverChanged(crate::ScreensaverState),
     /// Any change of dictation state, models, downloads or history (§8.4).
     #[serde(rename = "dictation.changed")]
     DictationChanged(crate::DictationState),

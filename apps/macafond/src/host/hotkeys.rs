@@ -93,6 +93,13 @@ impl DaemonHost {
                             | HotkeyAction::DisplayAllOn
                     )
             })
+            .filter(|action| {
+                cfg!(windows)
+                    || !matches!(
+                        action,
+                        HotkeyAction::ScreensaverToggle | HotkeyAction::ScreensaverStart
+                    )
+            })
             .map(|action| {
                 let description = match action {
                     HotkeyAction::QuickPanel => "Open the quick panel",
@@ -118,6 +125,8 @@ impl DaemonHost {
                     HotkeyAction::DisplayProfileNext => "Displays: next profile",
                     HotkeyAction::DisplayRevert => "Displays: previous layout",
                     HotkeyAction::DisplayAllOn => "Displays: all monitors on",
+                    HotkeyAction::ScreensaverToggle => "OLED screen saver: on or off",
+                    HotkeyAction::ScreensaverStart => "OLED screen saver: start now",
                     // Not global: described with their channel or sound below.
                     HotkeyAction::ChannelVolumeUp(_)
                     | HotkeyAction::ChannelVolumeDown(_)
@@ -549,6 +558,13 @@ impl DaemonHost {
             },
             HotkeyAction::DisplayRevert => Request::DisplaysRevert,
             HotkeyAction::DisplayAllOn => Request::DisplaysAllOn,
+            HotkeyAction::ScreensaverToggle => Request::ScreensaverSet {
+                patch: macafon_ipc::ScreensaverPatch {
+                    enabled: Some(!self.config.displays.screensaver.prefs.enabled),
+                    ..Default::default()
+                },
+            },
+            HotkeyAction::ScreensaverStart => Request::ScreensaverStart,
         };
         if let Err(error) = self.respond(request) {
             tracing::warn!(?action, %error, "Hotkey action failed");
@@ -563,12 +579,24 @@ impl DaemonHost {
             | HotkeyAction::DictationHoldCopy
             | HotkeyAction::DictationEnableToggle
             | HotkeyAction::DictationLanguageCycle => return,
-            // A sound is heard; a popup on every press would only be in the way.
+            // A sound is heard, a screen goes black: a popup would only be in the way.
             HotkeyAction::QuickPanel
+            | HotkeyAction::ScreensaverStart
             | HotkeyAction::SoundDeckStop
             | HotkeyAction::SoundDeckPauseToggle
             | HotkeyAction::SoundDeckRandom
             | HotkeyAction::SoundDeckPlay(_) => return,
+            HotkeyAction::ScreensaverToggle => Osd::Status {
+                icon: StatusIcon::Monitor,
+                title: "OLED screen saver".into(),
+                value: if self.config.displays.screensaver.prefs.enabled {
+                    "On"
+                } else {
+                    "Off"
+                }
+                .into(),
+                alert: false,
+            },
             HotkeyAction::DisplayProfile(_)
             | HotkeyAction::DisplayProfileNext
             | HotkeyAction::DisplayRevert

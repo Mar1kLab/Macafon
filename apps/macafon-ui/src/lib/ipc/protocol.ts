@@ -8,6 +8,8 @@ export const MAX_METER_HZ = 60;
 export const SOUNDDECK_UPLOAD_CHUNK_BYTES = 524288;
 export const DISPLAY_PROFILE_ICONS = ["monitor","monitors","laptop","gamepad","tv","film","briefcase","moon"] as const;
 
+export const SCREENSAVER_LIMITS = {"check_interval_ms":[250,10000],"idle_timeout_s":[5,3600],"pixel_shift_px":[0,64]} as const;
+
 export type Module<T> = { enabled: boolean, } & T;
 
 export type GainParams = { gain_db: number, };
@@ -224,7 +226,59 @@ active: string | null, pending: DisplaysPending | null,
  */
 can_revert: boolean, };
 
-export type Request = { "method": "output_controls.list" } | { "method": "output_controls.set", "params": { id: string, settings: MacaronSettings, } } | { "method": "hello", "params": { protocol: number, client: string, } } | { "method": "daemon.quit" } | { "method": "autostart.get" } | { "method": "autostart.set", "params": { enabled: boolean, } } | { "method": "mic.get" } | { "method": "mic.set", "params": { settings: ChainSettings, } } | { "method": "mic.set_preset", "params": { preset: string, } } | { "method": "mic.set_muted", "params": { muted: boolean, } } | { "method": "mic.toggle_mute" } | { "method": "mic.set_bypass", "params": { bypass: boolean, } } | { "method": "mic.set_device", "params": { device: string | null, } } | { "method": "mic.set_fallback_device", "params": { device: string | null, } } | { "method": "mic.set_input_channel", "params": { channel: InputChannel, } } | { "method": "mic.set_default_source", "params": { confirmed: boolean, } } | { "method": "mic.restore_default_source" } | { "method": "ab.export", "params": { side: AbSide, path: string, } } | { "method": "ab.outputs" } | { "method": "presets.list" } | { "method": "presets.save", "params": { name: string, } } | { "method": "presets.update", "params": { id: string, } } | { "method": "presets.rename", "params": { id: string, name: string, } } | { "method": "presets.duplicate", "params": { id: string, } } | { "method": "presets.delete", "params": { id: string, } } | { "method": "presets.export", "params": { id: string, } } | { "method": "presets.import", "params": { document: JsonValue, } } | { "method": "devices.list" } | { "method": "devices.subscribe" } | { "method": "devices.unsubscribe" } | { "method": "meters.subscribe", "params": { hz: number, } } | { "method": "meters.unsubscribe" } | { "method": "calibration.start" } | { "method": "calibration.cancel" } | { "method": "calibration.get" } | { "method": "ab.record", "params": { max_seconds: number | null, } } | { "method": "ab.stop_recording" } | { "method": "ab.play", "params": { device: string | null, } } | { "method": "ab.stop" } | { "method": "ab.select", "params": { side: AbSide, } } | { "method": "ab.toggle" } | { "method": "ab.seek", "params": { position_ms: number, } } | { "method": "ab.set_loudness_match", "params": { enabled: boolean, } } | { "method": "ab.get" } | { "method": "ab.waveform", "params": { points: number, } } | { "method": "mixer.get" } | { "method": "mixer.set_enabled", "params": { enabled: boolean, } } | { "method": "mixer.set_master", "params": { volume_pct: number | null, muted: boolean | null, } } | { "method": "mixer.set_output", "params": { device: string | null, } } | { "method": "mixer.set_output_priority", "params": { devices: Array<string>, } } | { "method": "mixer.set_auto_classify", "params": { enabled: boolean, } } | { "method": "mixer.set_manage_system_volume", "params": { enabled: boolean, } } | { "method": "mixer.set_volume_keys", "params": { enabled: boolean | null, channel: string | null, } } | { "method": "channel.create", "params": { name: string, color: string, icon: string | null, } } | { "method": "channel.update", "params": { id: string, patch: ChannelPatch, } } | { "method": "channel.delete", "params": { id: string, } } | { "method": "channel.set", "params": { id: string, settings: ChannelSettings, } } | { "method": "channel.adjust_volume", "params": { id: string, delta_pct: number, } } | { "method": "channel.toggle_mute", "params": { id: string, } } | { "method": "channel.set_default", "params": { id: string, } } | { "method": "channel.reorder", "params": { ids: Array<string>, } } | { "method": "apps.move", "params": { app_key: string, channel: string, } } | { "method": "apps.set_managed", "params": { app_key: string, managed: boolean, } } | { "method": "apps.forget", "params": { app_key: string, } } | { "method": "apps.set_volume", "params": { app_key: string, volume_pct: number, } } | { "method": "apps.icon", "params": { icon: string, } } | { "method": "doctor.run" } | { "method": "doctor.fix", "params": { check: DoctorCheckId, } } | { "method": "mic.cycle_preset", "params": { step: number, } } | { "method": "hotkeys.get" } | { "method": "hotkeys.set", "params": { action: string, shortcut: string | null, secondary: boolean, } } | { "method": "ui.window_closed" } | { "method": "sounddeck.get" } | { "method": "sounddeck.download", "params": { url: string, category: string | null, } } | { "method": "sounddeck.download_cancel", "params": { download_id: string, } } | { "method": "sounddeck.download_dismiss", "params": { download_id: string, } } | { "method": "sounddeck.set_downloader_path", "params": { path: string | null, } } | { "method": "sounddeck.check_downloader" } | { "method": "sounddeck.rescan" } | { "method": "sounddeck.open_folder" } | { "method": "sounddeck.set_folder", "params": { folder: string | null, } } | { "method": "sounddeck.play", "params": { id: string, } } | { "method": "sounddeck.play_random", "params": { category: string | null, } } | { "method": "sounddeck.stop" } | { "method": "sounddeck.set_paused", "params": { paused: boolean | null, } } | { "method": "sounddeck.seek", "params": { position_ms: number, } } | { "method": "sounddeck.set_looping", "params": { looping: boolean, } } | { "method": "sounddeck.set_prefs", "params": { patch: SoundDeckPrefsPatch, } } | { "method": "sounddeck.set_monitor_device", "params": { device: string | null, } } | { "method": "sounddeck.set_sound", "params": { id: string, patch: SoundPatch, } } | { "method": "sounddeck.rename", "params": { id: string, name: string, } } | { "method": "sounddeck.move", "params": { id: string, category: string | null, } } | { "method": "sounddeck.delete", "params": { id: string, } } | { "method": "sounddeck.delete_problem_sounds" } | { "method": "sounddeck.create_category", "params": { name: string, } } | { "method": "sounddeck.rename_category", "params": { from: string, to: string, } } | { "method": "sounddeck.delete_category", "params": { name: string, } } | { "method": "displays.get" } | { "method": "displays.save", "params": { name: string, icon: string, } } | { "method": "displays.create", "params": { profile: DisplayProfile, } } | { "method": "displays.suggestions" } | { "method": "displays.update", "params": { profile: DisplayProfile, } } | { "method": "displays.recapture", "params": { id: string, } } | { "method": "displays.delete", "params": { id: string, } } | { "method": "displays.reorder", "params": { ids: Array<string>, } } | { "method": "displays.apply", "params": { id: string, } } | { "method": "displays.confirm", "params": { keep: boolean, } } | { "method": "displays.revert" } | { "method": "displays.all_on" } | { "method": "sounddeck.upload", "params": { upload_id: string, file_name: string, category: string | null, offset: number, data: string, done: boolean, } } | { "method": "prefs.get" } | { "method": "prefs.set", "params": { volume_step_pct: number | null, quantum_frames: number | null, close_action: CloseAction | null,
+export type ScreensaverPrefs = {
+/**
+ * Start by itself on idle monitors; `screensaver.start` works either way.
+ */
+enabled: boolean, idle_timeout_s: number,
+/**
+ * A playing video or game keeps its monitor on.
+ */
+detect_media: boolean,
+/**
+ * Off: media on any monitor keeps every monitor on.
+ */
+per_monitor_media: boolean,
+/**
+ * Media that keeps the display on without sound counts too.
+ */
+block_on_muted: boolean,
+/**
+ * On: each monitor has its own idle time; input wakes only the monitor it happens on.
+ */
+per_monitor_input: boolean, check_interval_ms: number,
+/**
+ * The black window is this much larger on each side, for panels that shift the picture.
+ */
+pixel_shift_px: number,
+/**
+ * Write the troubleshooting log (`ScreensaverState::log_path`).
+ */
+debug_log: boolean, };
+
+export type ScreensaverPatch = { enabled?: boolean | null, idle_timeout_s?: number | null, detect_media?: boolean | null, per_monitor_media?: boolean | null, block_on_muted?: boolean | null, per_monitor_input?: boolean | null, check_interval_ms?: number | null, pixel_shift_px?: number | null, debug_log?: boolean | null, };
+
+export type ScreensaverMonitor = { identity: DisplayIdentity, name: string,
+/**
+ * The screen saver covers it; a monitor it has not seen before is selected.
+ */
+selected: boolean,
+/**
+ * Black now.
+ */
+active: boolean,
+/**
+ * Idle long enough, but media plays on it.
+ */
+media: boolean, };
+
+export type ScreensaverState = { prefs: ScreensaverPrefs, monitors: Array<ScreensaverMonitor>,
+/**
+ * Where `ScreensaverPrefs::debug_log` writes.
+ */
+log_path: string, };
+
+export type Request = { "method": "output_controls.list" } | { "method": "output_controls.set", "params": { id: string, settings: MacaronSettings, } } | { "method": "hello", "params": { protocol: number, client: string, } } | { "method": "daemon.quit" } | { "method": "autostart.get" } | { "method": "autostart.set", "params": { enabled: boolean, } } | { "method": "mic.get" } | { "method": "mic.set", "params": { settings: ChainSettings, } } | { "method": "mic.set_preset", "params": { preset: string, } } | { "method": "mic.set_muted", "params": { muted: boolean, } } | { "method": "mic.toggle_mute" } | { "method": "mic.set_bypass", "params": { bypass: boolean, } } | { "method": "mic.set_device", "params": { device: string | null, } } | { "method": "mic.set_fallback_device", "params": { device: string | null, } } | { "method": "mic.set_input_channel", "params": { channel: InputChannel, } } | { "method": "mic.set_default_source", "params": { confirmed: boolean, } } | { "method": "mic.restore_default_source" } | { "method": "ab.export", "params": { side: AbSide, path: string, } } | { "method": "ab.outputs" } | { "method": "presets.list" } | { "method": "presets.save", "params": { name: string, } } | { "method": "presets.update", "params": { id: string, } } | { "method": "presets.rename", "params": { id: string, name: string, } } | { "method": "presets.duplicate", "params": { id: string, } } | { "method": "presets.delete", "params": { id: string, } } | { "method": "presets.export", "params": { id: string, } } | { "method": "presets.import", "params": { document: JsonValue, } } | { "method": "devices.list" } | { "method": "devices.subscribe" } | { "method": "devices.unsubscribe" } | { "method": "meters.subscribe", "params": { hz: number, } } | { "method": "meters.unsubscribe" } | { "method": "calibration.start" } | { "method": "calibration.cancel" } | { "method": "calibration.get" } | { "method": "ab.record", "params": { max_seconds: number | null, } } | { "method": "ab.stop_recording" } | { "method": "ab.play", "params": { device: string | null, } } | { "method": "ab.stop" } | { "method": "ab.select", "params": { side: AbSide, } } | { "method": "ab.toggle" } | { "method": "ab.seek", "params": { position_ms: number, } } | { "method": "ab.set_loudness_match", "params": { enabled: boolean, } } | { "method": "ab.get" } | { "method": "ab.waveform", "params": { points: number, } } | { "method": "mixer.get" } | { "method": "mixer.set_enabled", "params": { enabled: boolean, } } | { "method": "mixer.set_master", "params": { volume_pct: number | null, muted: boolean | null, } } | { "method": "mixer.set_output", "params": { device: string | null, } } | { "method": "mixer.set_output_priority", "params": { devices: Array<string>, } } | { "method": "mixer.set_auto_classify", "params": { enabled: boolean, } } | { "method": "mixer.set_manage_system_volume", "params": { enabled: boolean, } } | { "method": "mixer.set_volume_keys", "params": { enabled: boolean | null, channel: string | null, } } | { "method": "channel.create", "params": { name: string, color: string, icon: string | null, } } | { "method": "channel.update", "params": { id: string, patch: ChannelPatch, } } | { "method": "channel.delete", "params": { id: string, } } | { "method": "channel.set", "params": { id: string, settings: ChannelSettings, } } | { "method": "channel.adjust_volume", "params": { id: string, delta_pct: number, } } | { "method": "channel.toggle_mute", "params": { id: string, } } | { "method": "channel.set_default", "params": { id: string, } } | { "method": "channel.reorder", "params": { ids: Array<string>, } } | { "method": "apps.move", "params": { app_key: string, channel: string, } } | { "method": "apps.set_managed", "params": { app_key: string, managed: boolean, } } | { "method": "apps.forget", "params": { app_key: string, } } | { "method": "apps.set_volume", "params": { app_key: string, volume_pct: number, } } | { "method": "apps.icon", "params": { icon: string, } } | { "method": "doctor.run" } | { "method": "doctor.fix", "params": { check: DoctorCheckId, } } | { "method": "mic.cycle_preset", "params": { step: number, } } | { "method": "hotkeys.get" } | { "method": "hotkeys.set", "params": { action: string, shortcut: string | null, secondary: boolean, } } | { "method": "ui.window_closed" } | { "method": "sounddeck.get" } | { "method": "sounddeck.download", "params": { url: string, category: string | null, } } | { "method": "sounddeck.download_cancel", "params": { download_id: string, } } | { "method": "sounddeck.download_dismiss", "params": { download_id: string, } } | { "method": "sounddeck.set_downloader_path", "params": { path: string | null, } } | { "method": "sounddeck.check_downloader" } | { "method": "sounddeck.rescan" } | { "method": "sounddeck.open_folder" } | { "method": "sounddeck.set_folder", "params": { folder: string | null, } } | { "method": "sounddeck.play", "params": { id: string, } } | { "method": "sounddeck.play_random", "params": { category: string | null, } } | { "method": "sounddeck.stop" } | { "method": "sounddeck.set_paused", "params": { paused: boolean | null, } } | { "method": "sounddeck.seek", "params": { position_ms: number, } } | { "method": "sounddeck.set_looping", "params": { looping: boolean, } } | { "method": "sounddeck.set_prefs", "params": { patch: SoundDeckPrefsPatch, } } | { "method": "sounddeck.set_monitor_device", "params": { device: string | null, } } | { "method": "sounddeck.set_sound", "params": { id: string, patch: SoundPatch, } } | { "method": "sounddeck.rename", "params": { id: string, name: string, } } | { "method": "sounddeck.move", "params": { id: string, category: string | null, } } | { "method": "sounddeck.delete", "params": { id: string, } } | { "method": "sounddeck.delete_problem_sounds" } | { "method": "sounddeck.create_category", "params": { name: string, } } | { "method": "sounddeck.rename_category", "params": { from: string, to: string, } } | { "method": "sounddeck.delete_category", "params": { name: string, } } | { "method": "displays.get" } | { "method": "displays.save", "params": { name: string, icon: string, } } | { "method": "displays.create", "params": { profile: DisplayProfile, } } | { "method": "displays.suggestions" } | { "method": "displays.update", "params": { profile: DisplayProfile, } } | { "method": "displays.recapture", "params": { id: string, } } | { "method": "displays.delete", "params": { id: string, } } | { "method": "displays.reorder", "params": { ids: Array<string>, } } | { "method": "displays.apply", "params": { id: string, } } | { "method": "displays.confirm", "params": { keep: boolean, } } | { "method": "displays.revert" } | { "method": "displays.all_on" } | { "method": "screensaver.get" } | { "method": "screensaver.set", "params": { patch: ScreensaverPatch, } } | { "method": "screensaver.set_monitor", "params": { path: string, selected: boolean, } } | { "method": "screensaver.start" } | { "method": "screensaver.stop" } | { "method": "sounddeck.upload", "params": { upload_id: string, file_name: string, category: string | null, offset: number, data: string, done: boolean, } } | { "method": "prefs.get" } | { "method": "prefs.set", "params": { volume_step_pct: number | null, quantum_frames: number | null, close_action: CloseAction | null,
 /**
  * The whole popup setup; the daemon shows a sample popup with it.
  */
@@ -238,7 +292,7 @@ export type ErrorCode = "bad_request" | "protocol_mismatch" | "invalid_params" |
 
 export type ErrorBody = { code: ErrorCode, message: string, };
 
-export type Event = { "event": "output_controls.changed", "data": Array<OutputControl> } | { "event": "mic.noise_fallback", "data": { engine: NoiseEngine, } } | { "event": "devices.meter", "data": { name: string, peak_dbfs: number, } } | { "event": "meters", "data": Meters } | { "event": "mic.changed", "data": MicState } | { "event": "calibration.changed", "data": CalibrationState } | { "event": "ab.changed", "data": AbState } | { "event": "presets.changed", "data": Array<PresetInfo> } | { "event": "mixer.changed", "data": MixerState } | { "event": "mixer.meters", "data": MixerMeters } | { "event": "hotkeys.changed", "data": HotkeysState } | { "event": "devices.changed", "data": Array<Device> } | { "event": "prefs.changed", "data": Preferences } | { "event": "sounddeck.changed", "data": SoundDeckState } | { "event": "sounddeck.downloads", "data": Array<SoundDeckDownload> } | { "event": "sounddeck.playback", "data": SoundDeckPlayback | null } | { "event": "ui.show", "data": { target: UiTarget, } } | { "event": "displays.changed", "data": DisplaysState } | { "event": "dictation.changed", "data": DictationState } | { "event": "dictation.level", "data": DictationLevel } | { "event": "dictation.result", "data": DictationResult } | { "event": "updates.changed", "data": UpdatesState };
+export type Event = { "event": "output_controls.changed", "data": Array<OutputControl> } | { "event": "mic.noise_fallback", "data": { engine: NoiseEngine, } } | { "event": "devices.meter", "data": { name: string, peak_dbfs: number, } } | { "event": "meters", "data": Meters } | { "event": "mic.changed", "data": MicState } | { "event": "calibration.changed", "data": CalibrationState } | { "event": "ab.changed", "data": AbState } | { "event": "presets.changed", "data": Array<PresetInfo> } | { "event": "mixer.changed", "data": MixerState } | { "event": "mixer.meters", "data": MixerMeters } | { "event": "hotkeys.changed", "data": HotkeysState } | { "event": "devices.changed", "data": Array<Device> } | { "event": "prefs.changed", "data": Preferences } | { "event": "sounddeck.changed", "data": SoundDeckState } | { "event": "sounddeck.downloads", "data": Array<SoundDeckDownload> } | { "event": "sounddeck.playback", "data": SoundDeckPlayback | null } | { "event": "ui.show", "data": { target: UiTarget, } } | { "event": "displays.changed", "data": DisplaysState } | { "event": "screensaver.changed", "data": ScreensaverState } | { "event": "dictation.changed", "data": DictationState } | { "event": "dictation.level", "data": DictationLevel } | { "event": "dictation.result", "data": DictationResult } | { "event": "updates.changed", "data": UpdatesState };
 
 export type Hello = { protocol: number, daemon_version: string, platform: Platform,
 /**
@@ -295,6 +349,10 @@ dictation_gpu: boolean,
  * Saved monitor layouts (§8.5).
  */
 displays: boolean,
+/**
+ * The OLED screen saver (§8.7).
+ */
+screensaver: boolean,
 /**
  * The physical input channel can be chosen (MIC-004).
  */
@@ -572,11 +630,15 @@ order: Array<OverlayItem>, volumes: boolean, mic_switch: boolean, processing_swi
 /**
  * The display profiles list (§8.5), where `Capabilities::displays` is set.
  */
-display_profiles: boolean, preset: boolean, output_device: boolean, mic_level: boolean, expand: OverlayExpand, placement: OverlayPlacement, };
+display_profiles: boolean,
+/**
+ * The OLED screen saver switch (§8.7), where `Capabilities::screensaver` is set.
+ */
+screensaver: boolean, preset: boolean, output_device: boolean, mic_level: boolean, expand: OverlayExpand, placement: OverlayPlacement, };
 
 export type OverlayExpand = "right" | "left" | "down";
 
-export type OverlayItem = "volumes" | "mic_switch" | "processing_switch" | "mixer_switch" | "dictation" | "dictation_history" | "sounds" | "display_profiles" | "output_device" | "mic_level" | "preset";
+export type OverlayItem = "volumes" | "mic_switch" | "processing_switch" | "mixer_switch" | "dictation" | "dictation_history" | "sounds" | "display_profiles" | "screensaver" | "output_device" | "mic_level" | "preset";
 
 export type OverlayPlacement = "anchored" | "centered";
 
@@ -620,6 +682,10 @@ volume_pct: number, favorite: boolean,
  * Times played, for sorting like SoundDeck's play count.
  */
 play_count: number,
+/**
+ * The last start, Unix ms; `null` before the first one since Macafon records it.
+ */
+last_played_unix_ms: number | null,
 /**
  * When the file came into the library (its creation time), Unix ms; newest first is the
  * default order.

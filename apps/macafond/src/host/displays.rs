@@ -228,6 +228,10 @@ mod windows {
                 Err(error) => tracing::warn!(%error, "Cannot refresh displays"),
             }
             self.displays_changed();
+            self.screensaver_monitors_changed();
+        }
+        pub(crate) fn display_monitors(&self) -> &[DisplayMonitor] {
+            &self.displays.monitors
         }
         pub(crate) fn displays_state(&self) -> DisplaysState {
             let profiles = &self.config.displays.profiles;
@@ -377,6 +381,7 @@ mod windows {
                     return Err(error);
                 }
             }
+            self.screensaver_monitors_changed();
             let set_key = macafon_config::displays::monitor_set_key(
                 self.displays.monitors.iter().map(|m| &m.identity),
             );

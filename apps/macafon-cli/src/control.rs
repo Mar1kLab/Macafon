@@ -19,6 +19,7 @@ pub(super) fn run(json: bool, command: Ctl) -> Result<()> {
     let request = match command {
         Ctl::Status => Request::MicGet,
         Ctl::Display { command } => return display(client, command, json),
+        Ctl::Screensaver { action } => return screensaver(client, action, json),
         Ctl::Dictation { state } => return dictation(client, state, json),
         Ctl::SetDefault { confirm } => {
             if !confirm {
@@ -156,6 +157,44 @@ impl Volume {
             relative: value.starts_with(['+', '-']),
         })
     }
+}
+
+fn screensaver(client: &mut Client, action: Option<ScreensaverAction>, json: bool) -> Result<()> {
+    let enable = |enabled| Request::ScreensaverSet {
+        patch: macafon_ipc::ScreensaverPatch {
+            enabled: Some(enabled),
+            ..Default::default()
+        },
+    };
+    let request = match action {
+        None => Request::ScreensaverGet,
+        Some(ScreensaverAction::On) => enable(true),
+        Some(ScreensaverAction::Off) => enable(false),
+        Some(ScreensaverAction::Toggle) => {
+            let state: macafon_ipc::ScreensaverState = client.call_as(Request::ScreensaverGet)?;
+            enable(!state.prefs.enabled)
+        }
+        Some(ScreensaverAction::Start) => Request::ScreensaverStart,
+        Some(ScreensaverAction::Stop) => Request::ScreensaverStop,
+    };
+    let state: macafon_ipc::ScreensaverState = client.call_as(request)?;
+    if json {
+        return print_json(&state);
+    }
+    println!("OLED screen saver: {}", state.prefs.enabled);
+    for monitor in state.monitors {
+        println!(
+            "{}\t{}\t{}",
+            monitor.name,
+            if monitor.selected { "selected" } else { "-" },
+            match (monitor.active, monitor.media) {
+                (true, _) => "black",
+                (false, true) => "media",
+                (false, false) => "",
+            }
+        );
+    }
+    Ok(())
 }
 
 fn dictation(client: &mut Client, state: Switch, json: bool) -> Result<()> {

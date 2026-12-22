@@ -44,6 +44,11 @@ pub(super) enum Ctl {
         #[command(subcommand)]
         command: Option<DisplayCommand>,
     },
+    /// OLED screen saver (Windows): turn it on or off, or cover the selected monitors now.
+    Screensaver {
+        #[arg(value_enum)]
+        action: Option<ScreensaverAction>,
+    },
     /// Enable or disable local dictation.
     Dictation {
         #[arg(value_enum, default_value_t = Switch::Toggle)]
@@ -315,6 +320,16 @@ pub(super) enum Switch {
     On,
     Off,
     Toggle,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub(super) enum ScreensaverAction {
+    On,
+    Off,
+    Toggle,
+    /// Turn the selected monitors black until there is input.
+    Start,
+    Stop,
 }
 
 impl Switch {

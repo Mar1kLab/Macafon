@@ -52,6 +52,10 @@ fn protocol() -> String {
         DisplayProfileInfo::decl(&cfg),
         DisplaysPending::decl(&cfg),
         DisplaysState::decl(&cfg),
+        ScreensaverPrefs::decl(&cfg),
+        ScreensaverPatch::decl(&cfg),
+        ScreensaverMonitor::decl(&cfg),
+        ScreensaverState::decl(&cfg),
         Request::decl(&cfg),
         ErrorCode::decl(&cfg),
         ErrorBody::decl(&cfg),
@@ -146,6 +150,14 @@ fn protocol() -> String {
     out.push_str(&format!(
         "export const PROTOCOL_VERSION = {PROTOCOL_VERSION};\nexport const MAX_METER_HZ = {MAX_METER_HZ};\nexport const SOUNDDECK_UPLOAD_CHUNK_BYTES = {SOUNDDECK_UPLOAD_CHUNK_BYTES};\nexport const DISPLAY_PROFILE_ICONS = {} as const;\n\n",
         json!(DISPLAY_PROFILE_ICONS)
+    ));
+    out.push_str(&format!(
+        "export const SCREENSAVER_LIMITS = {} as const;\n\n",
+        json!({
+            "idle_timeout_s": [SCREENSAVER_IDLE_TIMEOUT_S.start(), SCREENSAVER_IDLE_TIMEOUT_S.end()],
+            "check_interval_ms": [SCREENSAVER_CHECK_INTERVAL_MS.start(), SCREENSAVER_CHECK_INTERVAL_MS.end()],
+            "pixel_shift_px": [0, SCREENSAVER_MAX_PIXEL_SHIFT_PX],
+        })
     ));
     for decl in decls {
         // `Module<T>` is generic; ts-rs declares it with its placeholder parameter.

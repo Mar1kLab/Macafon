@@ -9,6 +9,7 @@ mod microphone;
 mod mixer;
 mod presets;
 mod requests;
+pub(crate) mod screensaver;
 mod sounddeck;
 mod updates;
 
@@ -47,6 +48,9 @@ pub enum ControlMessage {
         generation: u64,
         keep: bool,
     },
+    /// What the OLED screen saver covers now.
+    #[cfg(windows)]
+    ScreensaverChanged(Vec<macafon_backend_windows::screensaver::MonitorStatus>),
     Request {
         request: Request,
         reply: mpsc::Sender<Outcome>,
@@ -70,6 +74,8 @@ const UI_PREWARM_AT_LOGIN: std::time::Duration = std::time::Duration::from_secs(
 pub struct DaemonHost {
     #[cfg(any(windows, target_os = "linux"))]
     displays: displays::Runtime,
+    #[cfg(windows)]
+    screensaver: screensaver::Runtime,
     #[cfg(windows)]
     output_controls: crate::output_controls::Manager,
     dictation: crate::dictation::Dictation,
@@ -145,6 +151,8 @@ impl DaemonHost {
         Self {
             #[cfg(any(windows, target_os = "linux"))]
             displays: displays::Runtime::default(),
+            #[cfg(windows)]
+            screensaver: screensaver::Runtime::default(),
             dictation: crate::dictation::Dictation::new(&config.dictation),
             updates: crate::updates::Manager::new(&config.updates),
             updates_downloader: None,
@@ -208,6 +216,8 @@ impl DaemonHost {
         self.updates.shutdown();
         #[cfg(any(windows, target_os = "linux"))]
         self.stop_displays();
+        #[cfg(windows)]
+        self.stop_screensaver();
         if self.changed_at.is_some() && self.save() {
             self.changed_at = None;
         }
@@ -260,6 +270,8 @@ impl DaemonHost {
                 .collect(),
             #[cfg(any(windows, target_os = "linux"))]
             active_display: self.displays_state().active,
+            #[cfg(windows)]
+            screensaver: self.config.displays.screensaver.prefs.enabled,
             #[cfg(target_os = "linux")]
             displays_available: self.displays_available(),
             #[cfg(target_os = "linux")]
@@ -461,6 +473,8 @@ impl MicrophoneHost for DaemonHost {
         if let Some((endpoint, control)) = self.server.take() {
             #[cfg(any(windows, target_os = "linux"))]
             self.start_displays(control.clone());
+            #[cfg(windows)]
+            self.start_screensaver(control.clone());
             if self.tray_wanted {
                 // Spawned after signals are blocked, like the IPC threads.
                 self.tray = Tray::spawn(TrayState::default(), control.clone());
@@ -679,6 +693,10 @@ impl MicrophoneHost for DaemonHost {
             #[cfg(any(windows, target_os = "linux"))]
             ControlMessage::DisplayDecision { generation, keep } => {
                 return self.display_decision(generation, keep);
+            }
+            #[cfg(windows)]
+            ControlMessage::ScreensaverChanged(status) => {
+                return self.screensaver_reported(status);
             }
             ControlMessage::HotkeyRepeat => return self.repeat_hotkeys(Instant::now()),
             ControlMessage::Hotkey { action, pressed } => return self.hotkey(&action, pressed),

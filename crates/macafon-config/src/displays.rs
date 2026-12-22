@@ -1,6 +1,6 @@
-//! `[displays]`: saved monitor layouts (PRD §8.5).
+//! `[displays]`: saved monitor layouts (PRD §8.5) and the OLED screen saver (§8.7).
 
-use macafon_ipc::DisplayProfile;
+use macafon_ipc::{DisplayIdentity, DisplayMonitor, DisplayProfile, ScreensaverPrefs};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -12,6 +12,65 @@ pub struct DisplaysConfig {
     /// DISP-004: profile id → the monitor sets (`monitor_set_key`) it was kept on; applying it
     /// on one of them again needs no confirmation.
     pub confirmed: BTreeMap<String, Vec<String>>,
+    pub screensaver: ScreensaverConfig,
+}
+
+/// `[displays.screensaver]`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScreensaverConfig {
+    #[serde(flatten)]
+    pub prefs: ScreensaverPrefs,
+    /// Monitors it leaves alone, so that a new monitor is covered.
+    pub skipped: Vec<DisplayIdentity>,
+}
+
+impl ScreensaverConfig {
+    pub fn covers(&self, monitor: &DisplayIdentity, connected: &[DisplayMonitor]) -> bool {
+        !self
+            .skipped
+            .iter()
+            .any(|saved| same_monitor(saved, monitor, connected))
+    }
+
+    pub fn set_covered(
+        &mut self,
+        monitor: &DisplayIdentity,
+        connected: &[DisplayMonitor],
+        covered: bool,
+    ) {
+        self.skipped
+            .retain(|saved| !same_monitor(saved, monitor, connected));
+        if !covered {
+            self.skipped.push(monitor.clone());
+        }
+    }
+}
+
+/// ADR-0006: by path, then by EDID and serial, then by an EDID only one monitor has.
+fn same_monitor(
+    saved: &DisplayIdentity,
+    monitor: &DisplayIdentity,
+    connected: &[DisplayMonitor],
+) -> bool {
+    let has_path = |path: &str| {
+        connected
+            .iter()
+            .any(|m| m.identity.path.eq_ignore_ascii_case(path))
+    };
+    if saved.path.eq_ignore_ascii_case(&monitor.path) {
+        return true;
+    }
+    if has_path(&saved.path) || !saved.edid.eq_ignore_ascii_case(&monitor.edid) {
+        return false;
+    }
+    let same_edid = connected
+        .iter()
+        .filter(|m| m.identity.edid.eq_ignore_ascii_case(&saved.edid));
+    match (&saved.serial, &monitor.serial) {
+        (Some(a), Some(b)) if a == b => true,
+        _ => same_edid.count() == 1,
+    }
 }
 
 impl DisplaysConfig {
@@ -68,7 +127,6 @@ pub fn monitor_set_key<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use macafon_ipc::DisplayIdentity;
 
     fn identity(edid: &str, serial: Option<&str>, path: &str) -> DisplayIdentity {
         DisplayIdentity {
@@ -91,6 +149,31 @@ mod tests {
             output_device: None,
         });
         assert_eq!(config.next_id("Work"), "work-2");
+    }
+
+    #[test]
+    fn a_skipped_monitor_is_found_on_another_port_but_never_mixed_up_with_its_twin() {
+        let monitor = |identity: DisplayIdentity| DisplayMonitor {
+            name: identity.path.clone(),
+            identity,
+            built_in: false,
+            layout: None,
+            modes: Vec::new(),
+            hdr_supported: false,
+        };
+        let twins = [
+            monitor(identity("A", None, "port1")),
+            monitor(identity("A", None, "port2")),
+        ];
+        let mut config = ScreensaverConfig::default();
+        config.set_covered(&twins[0].identity, &twins, false);
+        assert!(!config.covers(&twins[0].identity, &twins));
+        assert!(config.covers(&twins[1].identity, &twins));
+        // The only monitor of its model now, on a new port.
+        let moved = [monitor(identity("A", None, "port3"))];
+        assert!(!config.covers(&moved[0].identity, &moved));
+        config.set_covered(&moved[0].identity, &moved, true);
+        assert!(config.skipped.is_empty());
     }
 
     #[test]

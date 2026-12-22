@@ -19,6 +19,9 @@ pub struct TrayState {
     pub displays: Vec<(String, String)>,
     #[cfg(any(windows, target_os = "linux"))]
     pub active_display: Option<String>,
+    /// The OLED screen saver is on.
+    #[cfg(windows)]
+    pub screensaver: bool,
     #[cfg(target_os = "linux")]
     pub displays_available: bool,
     #[cfg(target_os = "linux")]

@@ -365,6 +365,7 @@ impl SoundDeck {
                 volume_pct: 100.0,
                 favorite: false,
                 play_count: 0,
+                last_played_unix_ms: None,
                 added_unix_ms: entry.added_unix_ms,
                 error: Some(reason.clone()),
             })
@@ -388,6 +389,7 @@ impl SoundDeck {
                     volume_pct: settings.volume_pct,
                     favorite: settings.favorite,
                     play_count: settings.play_count,
+                    last_played_unix_ms: settings.last_played_unix_ms,
                     added_unix_ms: self
                         .added
                         .get(&entry.id)

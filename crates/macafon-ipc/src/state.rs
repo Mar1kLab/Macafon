@@ -48,6 +48,8 @@ pub struct OverlayPrefs {
     pub dictation_history: bool,
     /// The display profiles list (§8.5), where `Capabilities::displays` is set.
     pub display_profiles: bool,
+    /// The OLED screen saver switch (§8.7), where `Capabilities::screensaver` is set.
+    pub screensaver: bool,
     pub preset: bool,
     pub output_device: bool,
     pub mic_level: bool,
@@ -65,6 +67,7 @@ impl Default for OverlayPrefs {
             mixer_switch: true,
             dictation_history: true,
             display_profiles: true,
+            screensaver: true,
             preset: true,
             output_device: false,
             mic_level: false,
@@ -86,13 +89,14 @@ pub enum OverlayItem {
     DictationHistory,
     Sounds,
     DisplayProfiles,
+    Screensaver,
     OutputDevice,
     MicLevel,
     Preset,
 }
 
 impl OverlayItem {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Volumes,
         Self::MicSwitch,
         Self::ProcessingSwitch,
@@ -101,6 +105,7 @@ impl OverlayItem {
         Self::DictationHistory,
         Self::Sounds,
         Self::DisplayProfiles,
+        Self::Screensaver,
         Self::OutputDevice,
         Self::MicLevel,
         Self::Preset,
@@ -226,6 +231,9 @@ pub struct Capabilities {
     /// Saved monitor layouts (§8.5).
     #[serde(default)]
     pub displays: bool,
+    /// The OLED screen saver (§8.7).
+    #[serde(default)]
+    pub screensaver: bool,
     /// The physical input channel can be chosen (MIC-004).
     #[serde(default)]
     pub input_channel: bool,
@@ -244,6 +252,7 @@ impl Capabilities {
         dictation_game_mode: false,
         dictation_gpu: false,
         displays: false,
+        screensaver: false,
         input_channel: true,
     };
     pub const WINDOWS: Self = Self {
@@ -258,6 +267,7 @@ impl Capabilities {
         dictation_game_mode: true,
         dictation_gpu: true,
         displays: true,
+        screensaver: true,
         input_channel: true,
     };
 }

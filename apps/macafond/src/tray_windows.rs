@@ -453,6 +453,14 @@ fn display_menu(
                 }
                 AppendMenuW(profiles, MF_STRING, 2, w!("All monitors on"))?;
             }
+            AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null())?;
+            let checked = if state.screensaver {
+                MF_CHECKED
+            } else {
+                MF_UNCHECKED
+            };
+            AppendMenuW(menu, MF_STRING | checked, 4, w!("OLED screen saver"))?;
+            AppendMenuW(menu, MF_STRING, 5, w!("Start screen saver now"))?;
             let mut point = POINT::default();
             GetCursorPos(&mut point)?;
             let _ = SetForegroundWindow(window);
@@ -470,6 +478,16 @@ fn display_menu(
                 1 => crate::ui::open(),
                 2 => send(control, Request::DisplaysAllOn),
                 3 => crate::ui::quick_panel(),
+                4 => send(
+                    control,
+                    Request::ScreensaverSet {
+                        patch: macafon_ipc::ScreensaverPatch {
+                            enabled: Some(!state.screensaver),
+                            ..Default::default()
+                        },
+                    },
+                ),
+                5 => send(control, Request::ScreensaverStart),
                 id if id >= 100 => {
                     if let Some((id, _)) = state.displays.get((id - 100) as usize) {
                         send(control, Request::DisplaysApply { id: id.clone() });

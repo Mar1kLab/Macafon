@@ -149,8 +149,13 @@ impl DaemonHost {
 
     fn count_play(&mut self, id: &str) {
         self.sounddeck_dirty = true;
+        let played_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()
+            .and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok());
         self.config.sounddeck.edit_sound(id, |sound| {
-            sound.play_count = sound.play_count.saturating_add(1)
+            sound.play_count = sound.play_count.saturating_add(1);
+            sound.last_played_unix_ms = played_at;
         });
         self.changed_at = Some(Instant::now());
     }

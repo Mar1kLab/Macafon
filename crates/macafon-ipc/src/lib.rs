@@ -14,6 +14,7 @@ mod hotkeys;
 mod mixer;
 mod output_control;
 mod request;
+mod screensaver;
 mod sounddeck;
 mod state;
 pub mod transport;
@@ -48,6 +49,10 @@ pub use mixer::{
     AppState, ChannelMeterFrame, ChannelPatch, ChannelState, MixerMeters, MixerState, OutputDevice,
 };
 pub use output_control::{MacaronSettings, OutputControl};
+pub use screensaver::{
+    SCREENSAVER_CHECK_INTERVAL_MS, SCREENSAVER_IDLE_TIMEOUT_S, SCREENSAVER_MAX_PIXEL_SHIFT_PX,
+    ScreensaverMonitor, ScreensaverPatch, ScreensaverPrefs, ScreensaverState,
+};
 pub use transport::Endpoint;
 
 use serde::Serialize;

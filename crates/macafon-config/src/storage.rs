@@ -216,6 +216,7 @@ fn parse(text: &str) -> Result<(Config, i64), String> {
     for sound in config.sounddeck.sounds.values_mut() {
         sound.volume_pct = crate::sounddeck::clamp_volume(sound.volume_pct);
     }
+    config.displays.screensaver.prefs.clamp();
     config.ui.volume_step_pct = config.ui.volume_step_pct.clamp(1, 20);
     if !QUANTUM_CHOICES.contains(&config.audio.quantum_frames) {
         config.audio.quantum_frames = DEFAULT_QUANTUM_FRAMES;
@@ -351,6 +352,18 @@ show_in_overlay = false
                     output_device: Some("Speakers".into()),
                 }],
                 confirmed: BTreeMap::from([("game".into(), vec!["DEL4123,GSM5B7F:123".into()])]),
+                screensaver: crate::ScreensaverConfig {
+                    prefs: macafon_ipc::ScreensaverPrefs {
+                        enabled: true,
+                        pixel_shift_px: 8,
+                        ..Default::default()
+                    },
+                    skipped: vec![macafon_ipc::DisplayIdentity {
+                        edid: "DEL4123".into(),
+                        serial: None,
+                        path: "path-2".into(),
+                    }],
+                },
             },
             device_profiles: BTreeMap::new(),
             mixer: MixerConfig::default(),

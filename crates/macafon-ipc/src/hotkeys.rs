@@ -42,11 +42,15 @@ pub enum HotkeyAction {
     DisplayRevert,
     /// DISP-005: every monitor on.
     DisplayAllOn,
+    /// The OLED screen saver (§8.7) on or off.
+    ScreensaverToggle,
+    /// Selected monitors black now.
+    ScreensaverStart,
 }
 
 impl HotkeyAction {
     /// Actions that do not depend on the channels.
-    pub const GLOBAL: [Self; 23] = [
+    pub const GLOBAL: [Self; 25] = [
         Self::QuickPanel,
         Self::DictationHold,
         Self::DictationToggle,
@@ -70,6 +74,8 @@ impl HotkeyAction {
         Self::DisplayProfileNext,
         Self::DisplayRevert,
         Self::DisplayAllOn,
+        Self::ScreensaverToggle,
+        Self::ScreensaverStart,
     ];
 
     pub fn id(&self) -> String {
@@ -102,6 +108,8 @@ impl HotkeyAction {
             Self::DisplayProfileNext => "display_profile_next".into(),
             Self::DisplayRevert => "display_revert".into(),
             Self::DisplayAllOn => "display_all_on".into(),
+            Self::ScreensaverToggle => "screensaver_toggle".into(),
+            Self::ScreensaverStart => "screensaver_start".into(),
         }
     }
 
@@ -130,6 +138,8 @@ impl HotkeyAction {
             "display_profile_next" => Self::DisplayProfileNext,
             "display_revert" => Self::DisplayRevert,
             "display_all_on" => Self::DisplayAllOn,
+            "screensaver_toggle" => Self::ScreensaverToggle,
+            "screensaver_start" => Self::ScreensaverStart,
             _ => {
                 let (kind, channel) = id.split_once('.')?;
                 let channel = channel.to_owned();
@@ -182,6 +192,8 @@ impl HotkeyAction {
             Self::DisplayProfileNext => "macafon ctl display next".into(),
             Self::DisplayRevert => "macafon ctl display revert".into(),
             Self::DisplayAllOn => "macafon ctl display all-on".into(),
+            Self::ScreensaverToggle => "macafon ctl screensaver toggle".into(),
+            Self::ScreensaverStart => "macafon ctl screensaver start".into(),
         }
     }
 

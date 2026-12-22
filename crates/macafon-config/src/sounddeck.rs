@@ -82,6 +82,8 @@ pub struct SoundConfig {
     pub volume_pct: f32,
     pub favorite: bool,
     pub play_count: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_played_unix_ms: Option<u64>,
 }
 
 impl Default for SoundConfig {
@@ -90,6 +92,7 @@ impl Default for SoundConfig {
             volume_pct: 100.0,
             favorite: false,
             play_count: 0,
+            last_played_unix_ms: None,
         }
     }
 }

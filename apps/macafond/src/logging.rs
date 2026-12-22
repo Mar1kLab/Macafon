@@ -6,6 +6,7 @@ use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use tracing_subscriber::filter::filter_fn;
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::prelude::*;
 
@@ -24,7 +25,8 @@ pub fn init() {
             tracing_subscriber::fmt::layer()
                 .with_target(false)
                 .with_ansi(false)
-                .with_writer(writer),
+                .with_writer(writer)
+                .with_filter(filter_fn(|event| !own_log(event.target()))),
         ),
         Err(error) => {
             eprintln!("Cannot open daemon log; using stderr only: {error}");
@@ -36,10 +38,46 @@ pub fn init() {
         .with(
             tracing_subscriber::fmt::layer()
                 .with_target(false)
-                .with_writer(io::stderr),
+                .with_writer(io::stderr)
+                .with_filter(filter_fn(|event| !own_log(event.target()))),
         )
         .with(file_layer)
+        .with(screensaver_log())
         .init();
+}
+
+/// The screen saver's troubleshooting log is a file of its own (PRD §8.7).
+fn own_log(target: &str) -> bool {
+    #[cfg(windows)]
+    return target == macafon_backend_windows::screensaver::LOG;
+    #[cfg(not(windows))]
+    {
+        let _ = target;
+        false
+    }
+}
+
+#[cfg(windows)]
+fn screensaver_log<S>() -> Option<impl tracing_subscriber::Layer<S>>
+where
+    S: tracing::Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
+{
+    let path = macafon_config::state_dir()
+        .ok()?
+        .join(crate::host::screensaver::LOG_FILE);
+    Some(
+        tracing_subscriber::fmt::layer()
+            .with_target(false)
+            .with_level(false)
+            .with_ansi(false)
+            .with_writer(LogWriter::on_first_event(path, MAX_BYTES))
+            .with_filter(filter_fn(|event| own_log(event.target()))),
+    )
+}
+
+#[cfg(not(windows))]
+fn screensaver_log() -> Option<tracing_subscriber::layer::Identity> {
+    None
 }
 
 /// `%LOCALAPPDATA%\Macafon\macafond.log`.
@@ -68,6 +106,18 @@ fn log_path() -> io::Result<PathBuf> {
 struct LogWriter(Arc<Mutex<RotatingLog>>);
 
 impl LogWriter {
+    /// Creates no file until something is logged; the directory exists already.
+    #[cfg(windows)]
+    fn on_first_event(path: PathBuf, max_bytes: u64) -> Self {
+        let bytes = std::fs::metadata(&path).map_or(0, |metadata| metadata.len());
+        Self(Arc::new(Mutex::new(RotatingLog {
+            path,
+            file: None,
+            bytes,
+            max_bytes,
+        })))
+    }
+
     fn open(path: PathBuf, max_bytes: u64) -> io::Result<Self> {
         let directory = path.parent().unwrap_or(Path::new("."));
         let mut builder = std::fs::DirBuilder::new();

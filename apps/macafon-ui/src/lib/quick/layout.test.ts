@@ -22,10 +22,12 @@ describe('overlay layout', () => {
     expect(volumesFirst(['preset', 'volumes'])).toBe(false);
   });
 
-  it('shows display profiles only where the platform has them', () => {
+  it('shows display profiles and the screen saver only where the platform has them', () => {
     expect(partShown(DEFAULT_OVERLAY, 'display_profiles', { dictation: null, sounds: null, displays: true })).toBe(true);
     expect(partShown(DEFAULT_OVERLAY, 'display_profiles', { dictation: null, sounds: null })).toBe(false);
     expect(partShown({ ...DEFAULT_OVERLAY, display_profiles: false }, 'display_profiles', { dictation: null, sounds: null, displays: true })).toBe(false);
+    expect(partShown(DEFAULT_OVERLAY, 'screensaver', { dictation: null, sounds: null, screensaver: true })).toBe(true);
+    expect(partShown(DEFAULT_OVERLAY, 'screensaver', { dictation: null, sounds: null })).toBe(false);
   });
 
   it('shows history independently of the dictation tile, only when the feature exists', () => {

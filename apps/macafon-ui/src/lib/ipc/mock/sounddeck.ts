@@ -20,6 +20,7 @@ function sound(id: string, duration_ms: number | null, extra: Partial<SoundInfo>
     volume_pct: 100,
     favorite: false,
     play_count: 0,
+    last_played_unix_ms: extra.play_count ? Date.now() - extra.play_count * 3_600_000 : null,
     added_unix_ms: Date.now() - (initialIndex++ % 16) * 86_400_000,
     error: null,
     ...extra,
@@ -349,6 +350,7 @@ export class MockSoundDeck {
   private play(target: SoundInfo) {
     if (target.error || target.duration_ms === null) throw new DaemonError('internal', target.error ?? 'cannot decode');
     target.play_count += 1;
+    target.last_played_unix_ms = Date.now();
     this.state.playback = {
       sound_id: target.id,
       position_ms: 0,

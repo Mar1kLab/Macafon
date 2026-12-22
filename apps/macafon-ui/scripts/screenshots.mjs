@@ -385,6 +385,8 @@ const scenarios = {
   },
   'overlay-sketch-grid': async (page) => {
     await page.goto(`${base}?platform=windows&view=quick-panel&mode=overlay&look=sketch`);
+    await page.waitForSelector('.overlay .controls');
+    await page.locator('.switch[aria-controls="overlay-sounds"]').click();
     await page.waitForSelector('.pads');
     await page.getByRole('button', { name: 'Play Elevator loop' }).click();
     await page.waitForTimeout(2500);
@@ -494,8 +496,10 @@ const scenarios = {
   },
   'overlay-sort': async (page) => {
     await page.goto(`${base}?platform=windows&view=quick-panel&mode=overlay`);
+    await page.waitForSelector('.overlay .controls');
+    await page.locator('.switch[aria-controls="overlay-sounds"]').click();
     await page.waitForSelector('.pads');
-    await page.getByRole('button', { name: 'Sort' }).click();
+    await page.getByRole('button', { name: 'Sort', exact: true }).click();
     await page.waitForSelector('[role="listbox"]');
     await page.waitForTimeout(300);
   },
@@ -536,6 +540,12 @@ const scenarios = {
   displays: async (page) => {
     await page.goto(`${base}?platform=windows&screen=displays`);
     await page.waitForSelector('.page-header');
+    await page.waitForTimeout(400);
+  },
+  'displays-screensaver': async (page) => {
+    await page.goto(`${base}?platform=windows&screen=displays&screensaver=media`);
+    await page.locator('#displays-screensaver').waitFor();
+    await page.locator('#displays-screensaver').evaluate((heading) => heading.scrollIntoView());
     await page.waitForTimeout(400);
   },
   'displays-empty': async (page) => {

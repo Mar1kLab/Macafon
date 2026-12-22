@@ -52,7 +52,7 @@
       if (binding.action.startsWith('sounddeck_play.')) continue;
       const sounddeck = binding.action.startsWith('sounddeck_');
       const dictation = binding.action.startsWith('dictation_');
-      const displays = binding.action.startsWith('display_');
+      const displays = binding.action.startsWith('display_') || binding.action.startsWith('screensaver_');
       const channel = sounddeck || dictation || displays ? undefined : binding.action.split('.')[1];
       const general = binding.action === 'quick_panel' || binding.action.startsWith('master_');
       const id = channel ?? (general ? 'general' : sounddeck ? 'sounddeck' : dictation ? 'dictation' : displays ? 'displays' : '');

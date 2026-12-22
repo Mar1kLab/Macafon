@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { FAVORITES, SOUND_SORTS, savedSort, type SoundSort } from '../sounddeck/format';
+  import { FAVORITES, formatOrder, parseOrder, savedOrder, type SoundOrder } from '../sounddeck/format';
 
   /** Where the user was in the sounds: kept across openings and UI restarts. */
   interface Place {
@@ -10,14 +10,16 @@
     query: string;
     scrollTop: number;
     /** The overlay's own order; the SoundDeck screen's until the user picks one here. */
-    sort: SoundSort;
+    order: SoundOrder;
+    /** Favorites above the rest. */
+    pinned: boolean;
   }
 
   const PLACE_KEY = 'macafon.overlay.sounddeck';
 
   function loadPlace(): Place {
     try {
-      const saved = JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') as Partial<Place> | null;
+      const saved = JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') as (Partial<Omit<Place, 'order'>> & { sort?: unknown }) | null;
       // Favorites used to be one of the scopes.
       const oldFavorites = saved?.scope === FAVORITES;
       return {
@@ -25,28 +27,30 @@
         favorites: saved?.favorites === true || oldFavorites,
         query: typeof saved?.query === 'string' ? saved.query : '',
         scrollTop: typeof saved?.scrollTop === 'number' ? saved.scrollTop : 0,
-        sort: SOUND_SORTS.includes(saved?.sort as SoundSort) ? (saved?.sort as SoundSort) : savedSort(),
+        order: parseOrder(saved?.sort) ?? savedOrder(),
+        pinned: saved?.pinned !== false,
       };
     } catch {
-      return { scope: null, favorites: false, query: '', scrollTop: 0, sort: savedSort() };
+      return { scope: null, favorites: false, query: '', scrollTop: 0, order: savedOrder(), pinned: true };
     }
   }
 </script>
 
 <script lang="ts">
   // SoundDeck in the hotkey overlay (§7.6, SND-006), shown while its panel is open: searchable,
-  // sortable pads with a Favorites chip and one list of categories (many categories do not
-  // crowd the panel), a star on each pad, the playing sound's transport and the output
+  // sortable pads with a Favorites chip, one list of categories (many categories do not crowd
+  // the panel), a sort key with its direction and favorites kept on top, a star on each pad, the playing sound's transport and the output
   // volumes. The category, favorites, search, order and scroll position are remembered, so a
   // long library opens where the user left it. Pads are drawn a page at a time, so a library of
   // thousands of sounds opens as fast as a small one.
   import { onMount, tick } from 'svelte';
-  import { Headphones, Mic, Pause, Play, Search, Square, Star } from '@lucide/svelte';
+  import { Headphones, Mic, Pause, Pin, Play, Search, Shuffle, Square, Star } from '@lucide/svelte';
   import Dropdown from '../components/Dropdown.svelte';
   import RulerSlider from '../components/RulerSlider.svelte';
+  import SortPicker from '../sounddeck/SortPicker.svelte';
   import SeekBar from '../sounddeck/SeekBar.svelte';
   import { indexShortcuts } from '../settings/shortcut';
-  import { formatDuration, inScope, matches, sortOptions, sortSounds, type SoundScope } from '../sounddeck/format';
+  import { formatDuration, inScope, matches, sortSounds, type SoundScope } from '../sounddeck/format';
   import type { SoundInfo, SoundDeckOverlayView } from '../ipc/protocol';
   import { daemon } from '../state';
   import { t } from '../i18n';
@@ -75,9 +79,9 @@
   let scrollTop = place.scrollTop;
   let list: HTMLDivElement | undefined = $state();
   let search: HTMLInputElement | undefined = $state();
-  let sort = $state<SoundSort>(place.sort);
+  let order = $state<SoundOrder>(place.order);
+  let pinned = $state(place.pinned);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
-  const sorts = sortOptions();
   /** Enough pads to reach the remembered scroll position, then a page more on demand. */
   const first = metricsOf(daemon.sounddeck?.prefs.overlay_view ?? 'grid');
   let shown = $state(Math.max(PAGE, Math.ceil(place.scrollTop / first.row + 8) * first.columns));
@@ -89,11 +93,13 @@
   const favoriteCount = $derived(sounddeck?.sounds.filter((sound) => sound.favorite).length ?? 0);
   // A category that is gone falls back to every sound.
   const activeScope = $derived(scopes.some((item) => item.value === scope) ? scope : null);
+  const shortcuts = $derived(indexShortcuts(daemon.hotkeys?.bindings ?? []));
   const pads = $derived(
     sortSounds(
       (sounddeck?.sounds ?? []).filter((sound) => !sound.error && inScope(sound, activeScope) && (!favorites || sound.favorite) && matches(sound, query)),
-      sort,
-    ).sort((a, b) => Number(b.favorite) - Number(a.favorite)),
+      order,
+      { shortcuts, favoritesFirst: pinned },
+    ),
   );
   const visible = $derived(pads.slice(0, shown));
   const playing = $derived(playingId === null ? null : sounddeck?.sounds.find((sound) => sound.id === playingId));
@@ -115,7 +121,7 @@
   }
 
   function persist() {
-    if (part === 'library') localStorage.setItem(PLACE_KEY, JSON.stringify({ scope, favorites, query, scrollTop, sort } satisfies Place));
+    if (part === 'library') localStorage.setItem(PLACE_KEY, JSON.stringify({ scope, favorites, query, scrollTop, sort: formatOrder(order), pinned }));
   }
 
   function restart() {
@@ -135,9 +141,19 @@
     restart();
   }
 
-  function setSort(value: SoundSort) {
-    sort = value;
+  function setOrder(value: SoundOrder) {
+    order = value;
     restart();
+  }
+
+  function setPinned(value: boolean) {
+    pinned = value;
+    restart();
+  }
+
+  function playRandom() {
+    const pick = pads[Math.floor(Math.random() * pads.length)];
+    if (pick) daemon.playSound(pick.id);
   }
 
   /** The pad's star: favorites without leaving the overlay. */
@@ -158,8 +174,6 @@
     if (list.scrollTop + list.clientHeight > list.scrollHeight - metrics.row * 2 && shown < pads.length) shown += PAGE;
     save();
   }
-
-  const shortcuts = $derived(indexShortcuts(daemon.hotkeys?.bindings ?? []));
 </script>
 
 {#snippet player()}
@@ -200,29 +214,33 @@
 {:else}
 <section id="overlay-sounds" class="sounddeck" class:sketch aria-label={t('quick.sounddeck')}>
   <div class="bar">
-    <label class="search">
-      <Search size={13} strokeWidth={1.5} />
-      <input
-        bind:this={search}
-        type="search"
-        bind:value={query}
-        placeholder={t('sounddeck.searchPlaceholder')}
-        aria-label={t('quick.sounddeckSearch')}
-        oninput={restart}
-        onkeydown={(event) => {
-          if (event.key === 'Enter' && pads[0]) {
-            event.preventDefault();
-            daemon.playSound(pads[0].id);
-          }
-        }}
-      />
-    </label>
     <div class="filters">
+      <label class="search">
+        <Search size={13} strokeWidth={1.5} />
+        <input
+          bind:this={search}
+          type="search"
+          bind:value={query}
+          placeholder={t('sounddeck.searchPlaceholder')}
+          aria-label={t('quick.sounddeckSearch')}
+          oninput={restart}
+          onkeydown={(event) => {
+            if (event.key === 'Enter' && pads[0]) {
+              event.preventDefault();
+              daemon.playSound(pads[0].id);
+            }
+          }}
+        />
+      </label>
       <button class="chip favorites" class:active={favorites} aria-pressed={favorites} {@attach tip(t('quick.sounddeckFavoritesHint'))} onclick={() => setFavorites(!favorites)}>
         <Star size={11} strokeWidth={1.5} />{t('sounddeck.favorites')}<small>{favoriteCount}</small>
       </button>
-      <div class="scope"><Dropdown label={t('sounddeck.categories')} options={scopes} value={activeScope} width="138px" onchange={setScope} /></div>
-      <div class="sort"><Dropdown label={t('sounddeck.sort')} options={sorts} value={sort} width="138px" onchange={setSort} /></div>
+      <button class="chip square" disabled={pads.length === 0} aria-label={t('quick.sounddeckRandom')} {@attach tip(t('quick.sounddeckRandom'))} onclick={playRandom}><Shuffle size={13} strokeWidth={1.5} /></button>
+    </div>
+    <div class="filters">
+      <div class="scope"><Dropdown label={t('sounddeck.categories')} options={scopes} value={activeScope} onchange={setScope} /></div>
+      <div class="sort"><SortPicker {order} onchange={setOrder} /></div>
+      <button class="chip square pin" class:active={pinned} aria-pressed={pinned} disabled={favorites} aria-label={t('quick.sounddeckPinFavorites')} {@attach tip(t('quick.sounddeckPinFavorites'))} onclick={() => setPinned(!pinned)}><Pin size={13} strokeWidth={1.5} /></button>
     </div>
   </div>
 
@@ -277,6 +295,8 @@
   }
 
   .search {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -314,8 +334,10 @@
     min-width: 0;
   }
 
+  .filters .scope,
   .filters .sort {
-    margin-left: auto;
+    flex: 1;
+    min-width: 0;
   }
 
   .chip {
@@ -344,7 +366,18 @@
     color: var(--faint);
   }
 
-  .chip :global(svg) {
+  .chip.square {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+
+  .chip:disabled {
+    opacity: 0.4;
+  }
+
+  .chip.favorites :global(svg),
+  .chip.pin :global(svg) {
     color: var(--app-amber-ink);
   }
 
@@ -426,6 +459,7 @@
   }
 
   .sort :global(.trigger),
+  .sort :global(.direction),
   .scope :global(.trigger) {
     height: 32px;
     border-radius: 12px;
@@ -663,6 +697,7 @@
   .sketch .pad,
   .sketch .star,
   .sketch .sort :global(.trigger),
+  .sketch .sort :global(.direction),
   .sketch .scope :global(.trigger) {
     border-radius: 0;
   }

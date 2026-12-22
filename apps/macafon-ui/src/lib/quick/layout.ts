@@ -13,12 +13,13 @@ export const OVERLAY_PARTS: OverlayItem[] = [
   'dictation_history',
   'sounds',
   'display_profiles',
+  'screensaver',
   'output_device',
   'mic_level',
   'preset',
 ];
 
-const SWITCHES = new Set<OverlayItem>(['mic_switch', 'processing_switch', 'mixer_switch', 'dictation', 'dictation_history', 'sounds', 'display_profiles']);
+const SWITCHES = new Set<OverlayItem>(['mic_switch', 'processing_switch', 'mixer_switch', 'dictation', 'dictation_history', 'sounds', 'display_profiles', 'screensaver']);
 
 export const isSwitch = (part: OverlayItem) => SWITCHES.has(part);
 
@@ -32,11 +33,11 @@ export function overlayOrder(order: readonly OverlayItem[] | undefined): Overlay
 }
 
 /** Whether a part is on. Dictation and Sounds keep their own `show_in_overlay`; a part whose
- * feature is missing (no dictation, no SoundDeck, no display profiles) is never on. */
+ * feature is missing (no dictation, no SoundDeck, no display profiles, no screen saver) is never on. */
 export function partShown(
   setup: OverlayPrefs,
   part: OverlayItem,
-  extra: { dictation: boolean | null; sounds: boolean | null; displays?: boolean },
+  extra: { dictation: boolean | null; sounds: boolean | null; displays?: boolean; screensaver?: boolean },
 ): boolean {
   switch (part) {
     case 'dictation':
@@ -47,6 +48,8 @@ export function partShown(
       return extra.sounds ?? false;
     case 'display_profiles':
       return setup.display_profiles && (extra.displays ?? false);
+    case 'screensaver':
+      return setup.screensaver && (extra.screensaver ?? false);
     default:
       return setup[part];
   }

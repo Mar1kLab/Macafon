@@ -9,6 +9,7 @@ import type {
   DictationState,
   DisplayProfile,
   DisplaysState,
+  ScreensaverState,
   DoctorReport,
   HotkeysState,
   Preferences,
@@ -168,6 +169,11 @@ interface Results {
   'displays.confirm': DisplaysState;
   'displays.revert': DisplaysState;
   'displays.all_on': DisplaysState;
+  'screensaver.get': ScreensaverState;
+  'screensaver.set': ScreensaverState;
+  'screensaver.set_monitor': ScreensaverState;
+  'screensaver.start': ScreensaverState;
+  'screensaver.stop': ScreensaverState;
 }
 
 type ResultOf<M extends Method> = M extends keyof Results ? Results[M] : never;

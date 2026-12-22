@@ -1,7 +1,7 @@
 <script lang="ts">
   // Displays (PRD §9.10): saved monitor layouts as cards with a to-scale sketch, the current
-  // layout with "Save as profile", the DISP-004 confirmation and a first-run card.
-  import { GripVertical, Pencil, Trash2, MonitorCheck } from '@lucide/svelte';
+  // layout with "Save as profile", the DISP-004 confirmation, a first-run card and the OLED screen saver (§8.7).
+  import { GripVertical, Pencil, Trash2, MonitorCheck, Moon } from '@lucide/svelte';
   import RefreshCw from '../lib/icons/animated/RefreshCw.svelte';
   import RotateCcw from '../lib/icons/animated/RotateCcw.svelte';
   import Dialog from '../lib/components/Dialog.svelte';
@@ -10,12 +10,14 @@
   import SaveDialog from '../lib/displays/SaveDialog.svelte';
   import EditDialog from '../lib/displays/EditDialog.svelte';
   import Onboarding from '../lib/displays/Onboarding.svelte';
+  import Screensaver from '../lib/displays/Screensaver.svelte';
   import { useCountdown } from '../lib/displays/countdown.svelte';
   import { currentSketch, profileSketch } from '../lib/displays/profiles';
   import type { DisplayProfile } from '../lib/ipc/protocol';
   import { displayShortcut } from '../lib/settings/shortcut';
   import { daemon } from '../lib/state';
   import { t } from '../lib/i18n';
+  import { DURATION, motion } from '../lib/motion';
   import { tip } from '../lib/components/tooltip.svelte';
   import PageHeader from '../lib/components/PageHeader.svelte';
   import Loader from '../lib/components/Loader.svelte';
@@ -62,6 +64,12 @@
     move(id, index + step);
   }
 
+  function showScreensaver() {
+    const heading = document.getElementById('displays-screensaver');
+    heading?.scrollIntoView({ block: 'start', behavior: motion(DURATION.reveal) ? 'smooth' : 'auto' });
+    heading?.focus({ preventScroll: true });
+  }
+
   async function recapture(profile: DisplayProfile) {
     if (await daemon.setDisplays(daemon.client.call('displays.recapture', { id: profile.id }))) {
       daemon.toast(t('displays.recaptured', { name: profile.name }));
@@ -73,6 +81,10 @@
   <div class="screen">
     <PageHeader title={t('displays.title')}>
       {#snippet actions()}
+        {#if daemon.screensaver}
+          <!-- The section is below the profiles: this shows its state and goes there. -->
+          <button class="btn" onclick={showScreensaver}><Moon size={13} strokeWidth={1.5} />{t(daemon.screensaver.prefs.enabled ? 'displays.screensaver.jumpOn' : 'displays.screensaver.jumpOff')}</button>
+        {/if}
         {#if displays.can_revert && !pending}
           <button class="btn" onclick={() => daemon.setDisplays(daemon.client.call('displays.revert'))}><RotateCcw size={13} strokeWidth={1.5} />{t('displays.revert')}</button>
         {/if}
@@ -164,6 +176,8 @@
         </div>
         <div class="current-sketch"><LayoutSketch monitors={currentSketch(displays.monitors)} height={150} /></div>
       </section>
+
+      {#if daemon.screensaver}<Screensaver saver={daemon.screensaver} />{/if}
     </div>
   </div>
 

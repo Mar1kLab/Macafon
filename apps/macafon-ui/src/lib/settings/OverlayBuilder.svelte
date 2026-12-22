@@ -3,7 +3,7 @@
   // will be, and a tray of hidden ones. Drag a part to move it, into the tray to hide it, out of
   // the tray to show it; a click shows or hides it too. Volumes goes left or right of the
   // controls. Keyboard: arrows move the focused part, Enter or Space shows or hides it.
-  import { AudioLines, AudioWaveform, ChevronLeft, ChevronRight, Gauge, History, GripVertical, Headphones, Layers, Mic, MonitorSmartphone, SlidersHorizontal, SlidersVertical, Speech } from '@lucide/svelte';
+  import { AudioLines, AudioWaveform, ChevronLeft, ChevronRight, Gauge, History, GripVertical, Headphones, Layers, Mic, MonitorSmartphone, Moon, SlidersHorizontal, SlidersVertical, Speech } from '@lucide/svelte';
   import RotateCcw from '../icons/animated/RotateCcw.svelte';
   import type { Component } from 'svelte';
   import type { OverlayItem, OverlayPrefs } from '../ipc/protocol';
@@ -24,6 +24,7 @@
     dictation_history: History,
     sounds: AudioWaveform,
     display_profiles: MonitorSmartphone,
+    screensaver: Moon,
     output_device: Headphones,
     mic_level: Gauge,
     preset: Layers,
@@ -33,11 +34,13 @@
     dictation: daemon.dictation ? daemon.dictation.prefs.show_in_overlay : null,
     sounds: daemon.sounddeck ? daemon.sounddeck.prefs.show_in_overlay : null,
     displays: daemon.displays !== null,
+    screensaver: daemon.screensaver !== null,
   });
   const available = (part: OverlayItem) =>
     part === 'dictation' || part === 'dictation_history' ? extra.dictation !== null
       : part === 'sounds' ? extra.sounds !== null
         : part === 'display_profiles' ? extra.displays
+        : part === 'screensaver' ? extra.screensaver
           : true;
   const order = $derived(overlayOrder(setup.order).filter(available));
   const shown = $derived(order.filter((part) => partShown(setup, part, extra)));

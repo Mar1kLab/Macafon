@@ -7,7 +7,8 @@
 // channel effects); add `&cable=missing` for a system without VB-CABLE. `?look=classic` picks the
 // classic look of the popup and overlay (Sketch is the default); `?sounds=list` and `?controls=bottom|hidden` lay out the
 // overlay's sounddeck. `?dictation=ready|downloading|error` sets up dictation (mock/dictation.ts),
-// `?displays=empty|pending` the display profiles (mock/displays.ts), `?updates=available|error`
+// `?displays=empty|pending` the display profiles (mock/displays.ts), `?screensaver=on|media` the
+// OLED screen saver (mock/screensaver.ts), `?updates=available|error`
 // app and tool updates (mock/updates.ts).
 
 import { DaemonError, type DaemonStatus, type Transport } from './client';
@@ -37,6 +38,7 @@ import { MockMixer } from './mock/mixer';
 import { MockSoundDeck } from './mock/sounddeck';
 import { MockDictation } from './mock/dictation';
 import { MockDisplays } from './mock/displays';
+import { MockScreensaver } from './mock/screensaver';
 import { MockUpdates } from './mock/updates';
 import { SILENT, random, voiceLevel } from './mock/signals';
 
@@ -45,6 +47,7 @@ const VERSION = '0.1.0-mock';
 const GLOBAL_HOTKEYS = ['quick_panel', 'mic_mute_toggle', 'push_to_talk', 'push_to_mute', 'bypass_toggle', 'preset_next', 'preset_previous'];
 const SOUNDDECK_HOTKEYS = ['sounddeck_stop', 'sounddeck_pause', 'sounddeck_random'];
 const DISPLAY_HOTKEYS = ['display_profile_next', 'display_revert', 'display_all_on'];
+const SCREENSAVER_HOTKEYS = ['screensaver_toggle', 'screensaver_start'];
 const DICTATION_HOTKEYS = [
   'dictation_hold',
   'dictation_toggle',
@@ -95,6 +98,10 @@ function hotkeyCommand(action: string): string {
       return 'macafon ctl display revert';
     case 'display_all_on':
       return 'macafon ctl display all-on';
+    case 'screensaver_toggle':
+      return 'macafon ctl screensaver toggle';
+    case 'screensaver_start':
+      return 'macafon ctl screensaver start';
     default:
       if (action.startsWith('display_profile.')) return `macafon ctl display apply -- '${action.slice('display_profile.'.length)}'`;
       if (action.startsWith('sounddeck_play.')) return `macafon ctl sounddeck play ${JSON.stringify(action.slice('sounddeck_play.'.length))}`;
@@ -130,13 +137,14 @@ export class MockTransport implements Transport {
     // `?expand=left|down`, `?placement=centered`, `?parts=all` for screenshots of the overlay setups.
     overlay: {
       enabled: true,
-      order: ['volumes', 'mic_switch', 'processing_switch', 'mixer_switch', 'dictation', 'dictation_history', 'sounds', 'display_profiles', 'output_device', 'mic_level', 'preset'],
+      order: ['volumes', 'mic_switch', 'processing_switch', 'mixer_switch', 'dictation', 'dictation_history', 'sounds', 'display_profiles', 'screensaver', 'output_device', 'mic_level', 'preset'],
       volumes: true,
       mic_switch: true,
       processing_switch: true,
       mixer_switch: true,
       dictation_history: true,
       display_profiles: true,
+      screensaver: true,
       preset: true,
       output_device: this.query.get('parts') === 'all',
       mic_level: this.query.get('parts') === 'all',
@@ -182,6 +190,7 @@ export class MockTransport implements Transport {
   private sounddeck = new MockSoundDeck((event) => this.emit(event), this.windows);
   private dictation = new MockDictation((event) => this.emit(event), this.query.get('dictation'), this.windows);
   private displays = new MockDisplays((event) => this.emit(event), this.query.get('displays'));
+  private screensaver = new MockScreensaver((event) => this.emit(event), () => this.displays.state.monitors, this.query.get('screensaver'));
   private updates = new MockUpdates(
     (event) => this.emit(event),
     this.windows,
@@ -361,6 +370,7 @@ export class MockTransport implements Transport {
       ...SOUNDDECK_HOTKEYS, ...this.sounddeck.state.sounds.map((x) => `sounddeck_play.${x.id}`),
       ...DICTATION_HOTKEYS,
       ...(this.displaysAvailable ? [...DISPLAY_HOTKEYS, ...this.displays.ids.map((id) => `display_profile.${id}`)] : []),
+      ...(this.windows ? SCREENSAVER_HOTKEYS : []),
     ];
     const portal = this.query.get('hotkeys') !== 'unavailable';
     return {
@@ -432,6 +442,10 @@ export class MockTransport implements Transport {
       }
       return result;
     }
+    if (method.startsWith('screensaver.')) {
+      if (!this.windows) throw new DaemonError('not_found', 'the OLED screen saver is not available on this platform');
+      return this.screensaver.call(method, p);
+    }
     if (method.startsWith('displays.')) {
       if (!this.displaysAvailable) throw new DaemonError('not_found', 'display profiles are not available on this platform');
       const result = this.displays.call(method, p);
@@ -443,6 +457,7 @@ export class MockTransport implements Transport {
         }
         this.emit({ event: 'hotkeys.changed', data: this.hotkeys() });
       }
+      if (this.windows && method !== 'displays.get') this.screensaver.changed();
       return result;
     }
     if (method.startsWith('dictation.')) {
@@ -498,6 +513,7 @@ export class MockTransport implements Transport {
             dictation_game_mode: this.windows,
             dictation_gpu: this.windows,
             displays: this.displaysAvailable,
+            screensaver: this.windows,
             input_channel: !this.windows,
           },
         };

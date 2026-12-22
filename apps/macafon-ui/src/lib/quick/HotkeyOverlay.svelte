@@ -1,6 +1,6 @@
 <script lang="ts">
   import { DURATION, motion } from '../motion';
-  import { AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, Headphones, History, Mic, MonitorSmartphone, SlidersHorizontal, Speech, Volume2, VolumeX, X } from '@lucide/svelte';
+  import { AudioLines, AudioWaveform, ChevronDown, ChevronLeft, ChevronRight, Headphones, History, Mic, MonitorSmartphone, Moon, Play, SlidersHorizontal, Speech, Volume2, VolumeX, X } from '@lucide/svelte';
   import MicOff from '../icons/animated/MicOff.svelte';
   import { flashOnChange } from '../icons/animated/flash.svelte';
   import Logo from '../components/Logo.svelte';
@@ -14,6 +14,7 @@
   import { overlayOrder, overlayRows, volumesFirst } from './layout';
   import type { OverlayItem } from '../ipc/protocol';
   import { channelIcon } from '../mixer/icons';
+  import { formatSpan } from '../displays/screensaver';
   import { displayShortcut } from '../settings/shortcut';
   import { daemon } from '../state';
   import { dictationTile } from '../dictation/tile';
@@ -66,6 +67,13 @@
   /** Display profiles (§8.5), where the platform has them and one is saved. */
   const displays = $derived(daemon.displays && daemon.displays.profiles.length > 0 ? daemon.displays : null);
   const activeDisplay = $derived(displays?.profiles.find((entry) => entry.profile.id === displays.active)?.profile.name ?? null);
+  /** The OLED screen saver (§8.7), where the platform has it. */
+  const screensaver = $derived(daemon.screensaver);
+
+  /** The black windows cover the overlay too: it closes first. */
+  async function startScreensaver() {
+    if (await daemon.setScreensaver(daemon.client.call('screensaver.start'))) onclose();
+  }
   /** The parts in the order the layout editor saved, only those that show (§9.9). */
   const parts = $derived(
     overlayOrder(setup.order).filter((part: OverlayItem) => {
@@ -78,6 +86,8 @@
           return !!sounddeck;
         case 'display_profiles':
           return setup.display_profiles && !!displays;
+        case 'screensaver':
+          return setup.screensaver && !!screensaver;
         case 'output_device':
           return setup.output_device && !!mixer;
         default:
@@ -186,6 +196,13 @@
         <MonitorSmartphone size={16} strokeWidth={1.5} /><span>{activeDisplay ?? t('quick.displays')}</span>
       </button>
       {@render flag(side === 'displays', side === 'displays' ? t('quick.displaysHide') : t('quick.displaysShow'), () => toggle('displays'), false, 'overlay-displays')}
+    </div>
+  {:else if part === 'screensaver' && screensaver}
+    <div class="split right action">
+      <button class="switch" class:on={screensaver.prefs.enabled} role="switch" aria-checked={screensaver.prefs.enabled} aria-label={t('displays.screensaver.title')} {@attach tip(t(screensaver.prefs.enabled ? 'quick.screensaverOn' : 'quick.screensaverOff', { time: formatSpan(screensaver.prefs.idle_timeout_s * 1000) }))} onclick={() => daemon.setScreensaver(daemon.client.call('screensaver.set', { patch: { enabled: !screensaver.prefs.enabled } }))}>
+        <Moon size={16} strokeWidth={1.5} /><span>{t('quick.screensaver')}</span>
+      </button>
+      <button class="flag" aria-label={t('displays.screensaver.start')} {@attach tip(t('displays.screensaver.start'))} disabled={!screensaver.monitors.some((monitor) => monitor.selected)} onclick={startScreensaver}><Play size={11} strokeWidth={1.5} /></button>
     </div>
   {:else if part === 'output_device' && mixer}
     <div class="picker">
@@ -372,6 +389,8 @@
   .split.left { flex-direction: row-reverse; }
   .split.down { flex-direction: column; }
   .split .switch { flex: 1; }
+  /* Its side button acts instead of opening a panel, so it stays on the right. */
+  .split.action .switch { height: auto; min-height: 54px; }
   .split.right .switch { border-radius: 12px 0 0 12px; border-right-width: 0; }
   .split.left .switch { border-radius: 0 12px 12px 0; border-left-width: 0; }
   .split.down .switch { height: 40px; border-radius: 12px 12px 0 0; border-bottom-width: 0; }

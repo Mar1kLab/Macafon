@@ -15,6 +15,7 @@ import type {
   DictationResult,
   DictationState,
   DisplaysState,
+  ScreensaverState,
   UpdateComponent,
   UpdatesState,
   Event,
@@ -97,6 +98,8 @@ export class DaemonStore {
   dictation = $state.raw<DictationState | null>(null);
   /** Saved monitor layouts (§8.5); `null` where the platform has none. */
   displays = $state.raw<DisplaysState | null>(null);
+  /** The OLED screen saver (§8.7), where the platform has it. */
+  screensaver = $state.raw<ScreensaverState | null>(null);
   /** App and tool updates (§8.6); `null` for a daemon without them. */
   updates = $state.raw<UpdatesState | null>(null);
   /** The latest TRY IT result, shown in the panel and not kept in the history. */
@@ -260,6 +263,8 @@ export class DaemonStore {
       if (fresh('dictation.changed')) this.dictation = dictation;
       const displays = hello.capabilities.displays ? await this.client.call('displays.get') : null;
       if (fresh('displays.changed')) this.displays = displays;
+      const screensaver = hello.capabilities.screensaver ? await this.client.call('screensaver.get') : null;
+      if (fresh('screensaver.changed')) this.screensaver = screensaver;
       // An older daemon has no updates: the section stays hidden.
       const updates = await this.client.call('updates.get').catch(() => null);
       if (fresh('updates.changed')) this.updates = updates;
@@ -386,6 +391,9 @@ export class DaemonStore {
         break;
       case 'displays.changed':
         this.displays = event.data;
+        break;
+      case 'screensaver.changed':
+        this.screensaver = event.data;
         break;
       case 'dictation.level':
         dictationLevelBus.rms = event.data.rms_dbfs;
@@ -883,6 +891,13 @@ export class DaemonStore {
   async setDisplays(request: Promise<DisplaysState>): Promise<boolean> {
     const state = await this.run(request);
     if (state) this.displays = state;
+    return state !== undefined;
+  }
+
+  /** A screen saver request; the reply is the new state. `false` when it failed (and was shown). */
+  async setScreensaver(request: Promise<ScreensaverState>): Promise<boolean> {
+    const state = await this.run(request);
+    if (state) this.screensaver = state;
     return state !== undefined;
   }
 

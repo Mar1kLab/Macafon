@@ -38,13 +38,13 @@
     formatDuration,
     inScope,
     matches,
-    saveSort,
-    savedSort,
-    sortOptions,
+    saveOrder,
+    savedOrder,
     sortSounds,
     type SoundScope,
-    type SoundSort,
+    type SoundOrder,
   } from '../lib/sounddeck/format';
+  import SortPicker from '../lib/sounddeck/SortPicker.svelte';
   import { indexShortcuts } from '../lib/settings/shortcut';
   import { daemon } from '../lib/state';
   import { t } from '../lib/i18n';
@@ -66,7 +66,7 @@
 
   let scope = $state<SoundScope>(null);
   let query = $state('');
-  let sort = $state<SoundSort>(savedSort());
+  let order = $state<SoundOrder>(savedOrder());
   let selected = $state<string | null>(null);
   let editing = $state<string | null>(null);
   const SCREEN_TARGET = Symbol('screen');
@@ -92,7 +92,8 @@
     confirmProblems = false;
     await daemon.setSoundDeck(daemon.client.call('sounddeck.delete_problem_sounds'));
   }
-  const visible = $derived(sortSounds(sounds.filter((sound) => inScope(sound, scope) && matches(sound, query)), sort));
+  const shortcuts = $derived(indexShortcuts(daemon.hotkeys?.bindings ?? []));
+  const visible = $derived(sortSounds(sounds.filter((sound) => inScope(sound, scope) && matches(sound, query)), order, { shortcuts }));
   // Rows are drawn a page at a time, so a library of thousands of sounds opens at once; a new
   // filter or order starts from the first page again.
   const ROWS_PAGE = 100;
@@ -101,7 +102,7 @@
   $effect(() => {
     void query;
     void scope;
-    void sort;
+    void order;
     shown = ROWS_PAGE;
   });
 
@@ -122,13 +123,11 @@
   const categories = $derived(
     (sounddeck?.categories ?? []).map((name) => ({ name, count: sounds.filter((s) => s.category === name).length })),
   );
-  const sorts = sortOptions();
   const monitorOptions = $derived([
     { value: null as string | null, label: t('sounddeck.followDefault') },
     ...(daemon.mixer?.outputs ?? []).map((output) => ({ value: output.name as string | null, label: output.description })),
   ]);
 
-  const shortcuts = $derived(indexShortcuts(daemon.hotkeys?.bindings ?? []));
 
   function toggle(sound: SoundInfo) {
     if (playback?.sound_id === sound.id) daemon.stopSound();
@@ -245,9 +244,9 @@
           {#snippet icon()}<Search size={14} strokeWidth={1.5} />{/snippet}
         </Input>
         <span class="hud-label">{t('sounddeck.sort')}</span>
-        <Dropdown label={t('sounddeck.sort')} options={sorts} value={sort} width="170px" onchange={(value) => {
-          sort = value;
-          saveSort(value);
+        <SortPicker {order} width="150px" onchange={(value) => {
+          order = value;
+          saveOrder(value);
         }} />
       {#snippet actions()}
         <button class="btn tool" {@attach tip(t('sounddeck.randomHint'))} aria-label={t('sounddeck.random')} disabled={visible.every((sound) => sound.error)} onclick={() => {
